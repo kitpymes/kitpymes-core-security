@@ -63,7 +63,7 @@ public class JsonWebTokenService(JsonWebTokenSettings settings)
 
     /// <inheritdoc/>
     public CreateJsonWebTokenResult Create(Claim claim, IDictionary<string, IEnumerable<string>>? headers = null)
-        => Create(new List<Claim> { claim });
+        => Create(new List<Claim> { claim }, headers);
 
     /// <inheritdoc/>
     public CreateJsonWebTokenResult Create(IEnumerable<Claim> claims, IDictionary<string, IEnumerable<string>>? headers = null)
