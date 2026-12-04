@@ -711,8 +711,8 @@ namespace Kitypmes.Core.Security.Tests
         [DataRow(1000, 16, 12, "HeaderByteLength")]
         public void Create_Passing_ParametersThatVerifyRejects_Throws(int iterCount, int saltLength, int headerByteLength, string name)
         {
-            // Hasta la 2.6.4, Create no miraba los mínimos: con 0 iteraciones lanzaba otra excepción, con sal 0 creaba
-            // hashes que Verify rechaza siempre y con una cabecera de menos de 13 bytes la sal pisaba la cabecera.
+            // Hasta la 2.6.4, Create no miraba los mínimos: sin iteraciones o sin sal lanzaba ArgumentOutOfRangeException
+            // (con sal negativa, OverflowException) y con una cabecera de menos de 13 bytes la sal pisaba la cabecera.
             Action<PasswordOptions> options = x => x.WithEnabled();
             var settings = options.ToConfigureOrDefault().PasswordSettings;
             settings.EncryptionSettings.IterCount = iterCount;
