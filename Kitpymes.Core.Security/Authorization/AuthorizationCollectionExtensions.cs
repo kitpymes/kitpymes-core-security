@@ -7,6 +7,8 @@
 
 namespace Kitpymes.Core.Security.Authorization;
 
+using System;
+using Kitpymes.Core.Security.Authentication;
 using Kitpymes.Core.Security.Authentication.JsonWebToken.Settings;
 using Kitpymes.Core.Security.Authorization.Settings;
 using Kitpymes.Core.Shared.Extensions;
@@ -36,6 +38,20 @@ public static class AuthorizationCollectionExtensions
     /// <param name="settings">Configuración del servicio de autorización.</param>
     /// <returns>IServiceCollection.</returns>
     public static IServiceCollection LoadAuthorization(this IServiceCollection services, AuthorizationSettings? settings)
+    => LoadAuthorization(
+            services,
+            settings,
+            () => services.ToService<IConfiguration>()?.GetSection(nameof(SecuritySettings))?.Get<SecuritySettings>()?.AuthenticationSettings);
+
+    /// <summary>
+    /// Carga la autorización con los ajustes de autenticación que se le dan (los de <c>LoadSecurity</c>), no los de
+    /// <see cref="IConfiguration"/>.
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="settings">Ajustes de la autorización.</param>
+    /// <param name="authentication">Ajustes de la autenticación, para el esquema de la política por defecto.</param>
+    /// <returns>IServiceCollection.</returns>
+    internal static IServiceCollection LoadAuthorization(IServiceCollection services, AuthorizationSettings? settings, Func<AuthenticationSettings?> authentication)
     {
         settings.ToThrowIfNullOrEmpty();
 
@@ -49,9 +65,7 @@ public static class AuthorizationCollectionExtensions
 
                     if (settings.DefaultPolicy.RequiredSchemes == true)
                     {
-                        var configuration = services.ToService<IConfiguration>();
-
-                        var authenticationSettings = configuration?.GetSection(nameof(SecuritySettings))?.Get<SecuritySettings>()?.AuthenticationSettings;
+                        var authenticationSettings = authentication();
 
                         if (authenticationSettings?.Enabled == true)
                         {
