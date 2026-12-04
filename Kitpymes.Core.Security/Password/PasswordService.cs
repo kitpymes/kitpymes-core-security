@@ -138,6 +138,19 @@ public class PasswordService(PasswordSettings settings)
             $"{nameof(EncryptionSettings.SaltLength)} supera el máximo de {MaxSaltLength} bytes: Verify rechazaría los hashes creados.",
             () => PasswordSettings.EncryptionSettings.SaltLength > MaxSaltLength);
 
+        // Y los mínimos: sin iteraciones o sin sal, Verify rechaza el hash; con menos de 13 bytes de cabecera, la sal la pisa.
+        Shared.Util.Verify.ToThrowIf(
+            $"{nameof(EncryptionSettings.IterCount)} tiene que ser al menos 1.",
+            () => PasswordSettings.EncryptionSettings.IterCount < 1);
+
+        Shared.Util.Verify.ToThrowIf(
+            $"{nameof(EncryptionSettings.SaltLength)} tiene que ser al menos 1 byte.",
+            () => PasswordSettings.EncryptionSettings.SaltLength < 1);
+
+        Shared.Util.Verify.ToThrowIf(
+            $"{nameof(EncryptionSettings.HeaderByteLength)} tiene que ser al menos {MinHeaderByteLength} bytes: la marca de formato y tres enteros.",
+            () => PasswordSettings.EncryptionSettings.HeaderByteLength < MinHeaderByteLength);
+
         var errors = Validate(plainPassword);
 
         var hashPassword = errors.Count > 0 ? null : CreatePassword(plainPassword!);
