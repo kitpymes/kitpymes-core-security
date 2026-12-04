@@ -48,6 +48,30 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void Create_Passing_Headers_Returns_TokenWithThem(bool oneClaim)
+        {
+            // Hasta la 2.6.4, Create(Claim, headers) no pasaba las cabeceras a la otra sobrecarga y se perdían.
+            using RSA rsa = RSA.Create();
+            var privateKey = Convert.ToBase64String(rsa.ExportRSAPrivateKey());
+            var publicKey = Convert.ToBase64String(rsa.ExportRSAPublicKey());
+            var service = services.LoadSecurity(sec =>
+                sec.WithAuthentication(auth =>
+                    auth.WithJsonWebToken(options =>
+                        options.WithEnabled().WithPrivateKey(privateKey).WithPublicKey(publicKey))))
+                            .GetAuthJsonWebToken();
+            var headers = new Dictionary<string, IEnumerable<string>> { ["x-prueba"] = new[] { "valor" } };
+            var claim = new Claim("name", "ana");
+
+            var result = oneClaim ? service.Create(claim, headers) : service.Create(new[] { claim }, headers);
+
+            var header = new JwtSecurityTokenHandler().ReadJwtToken(result.Token).Header;
+            Assert.IsTrue(header.ContainsKey("x-prueba"));
+            StringAssert.Contains(header.SerializeToJson(), "valor");
+        }
+
+        [TestMethod]
         public void JsonWebTokenOptions_Passing_Empties_Claims_To_Service_Returns_SharedException()
         {
             // Para crear claves RSA online: https://dotnetfiddle.net/EgxEwu
