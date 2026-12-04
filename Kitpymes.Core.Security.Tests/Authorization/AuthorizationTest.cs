@@ -329,6 +329,40 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        public void LoadSecurity_Passing_CodeSettingsAndConfigurationSection_Registers_ConfigurationAndLoadsCode()
+        {
+            // Con sección en la configuración se registra la de la configuración (como antes) y no se mezcla con lo
+            // pasado por código: la política usa el esquema del código.
+            using var rsa = System.Security.Cryptography.RSA.Create();
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["SecuritySettings:AuthenticationSettings:Enabled"] = "true",
+                    ["SecuritySettings:AuthenticationSettings:JsonWebTokenSettings:Enabled"] = "true",
+                    ["SecuritySettings:AuthenticationSettings:JsonWebTokenSettings:AuthenticateScheme"] = "EsquemaConfiguracion",
+                })
+                .Build();
+            var services = new ServiceCollection();
+            services.AddSingleton<IConfiguration>(configuration);
+
+            services.LoadSecurity(sec => sec
+                .WithAuthentication(auth => auth.WithJsonWebToken(jwt => jwt
+                    .WithEnabled()
+                    .WithScheme("EsquemaCodigo")
+                    .WithPrivateKey(Convert.ToBase64String(rsa.ExportRSAPrivateKey()))
+                    .WithPublicKey(Convert.ToBase64String(rsa.ExportRSAPublicKey()))))
+                .WithAuthorization(new AuthorizationSettings
+                {
+                    Enabled = true,
+                    DefaultPolicy = new DefaultPolicySettings { RequiredSchemes = true, RequireAuthenticatedUser = true },
+                }));
+
+            CollectionAssert.AreEqual(new[] { "EsquemaCodigo" }, GetOptions(services).DefaultPolicy.AuthenticationSchemes.ToArray());
+            using var provider = services.BuildServiceProvider();
+            Assert.AreEqual("EsquemaConfiguracion", provider.GetRequiredService<SecuritySettings>().AuthenticationSettings?.JsonWebTokenSettings?.AuthenticateScheme);
+        }
+
+        [TestMethod]
         public void LoadAuthorization_Passing_OnlyRequiredSchemes_Requires_AuthenticatedUser_With_Scheme()
         {
             // Hasta la 2.6.0, con RequiredSchemes sola la política por defecto se quedaba sin requisitos y ASP.NET Core
