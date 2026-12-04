@@ -80,7 +80,9 @@ public static class SecurityServiceCollectionExtensions
     {
         settings.ToThrowIfNullOrEmpty();
 
-        services.ToSettings<SecuritySettings>();
+        // Se registran los ajustes que se pasan (si hay una sección en IConfiguration, con estos encima), no sólo los
+        // de la configuración: con los ajustes por código, antes se registraba uno por defecto.
+        services.ToSettings(settings);
 
         if (settings.EncryptorSettings?.Enabled == true)
         {
@@ -99,7 +101,7 @@ public static class SecurityServiceCollectionExtensions
 
         if (settings.AuthorizationSettings?.Enabled == true)
         {
-            services.LoadAuthorization(settings.AuthorizationSettings);
+            AuthorizationCollectionExtensions.LoadAuthorization(services, settings.AuthorizationSettings, () => settings.AuthenticationSettings);
         }
 
         return services;

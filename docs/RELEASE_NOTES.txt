@@ -1,3 +1,11 @@
+# v.2.6.5
+Parche: tres fallos que se notan al arreglarlos. Sin cambios en la API pública.
+- LoadSecurity con los ajustes por código (LoadSecurity(o => ...) o LoadSecurity(SecuritySettings)): el esquema del JWT que se añade a la política por defecto con DefaultPolicy.RequiredSchemes sale ahora de esos ajustes, no de IConfiguration; y el SecuritySettings que se registra es el que se pasa (si hay una sección SecuritySettings en la configuración, con lo pasado por código encima). Antes, sin configuración, la política no llevaba el esquema y se registraba un SecuritySettings por defecto. LoadAuthorization llamado por separado sigue leyendo el esquema de IConfiguration.
+- JsonWebTokenService.Create(Claim, headers) pone las cabeceras en el token; antes se perdían sin avisar (la sobrecarga de varias claims ya las ponía).
+- PasswordService.Create lanza SharedException con IterCount menor que 1, SaltLength menor que 1 o HeaderByteLength menor que 13, antes de mirar la contraseña, como ya hacía con los máximos. Antes, con 0 iteraciones lanzaba otra excepción, con sal de 0 bytes creaba hashes que Verify rechaza siempre y con menos de 13 bytes de cabecera la sal la pisaba.
+- Parche y no menor: los tres eran fallos (regla de versiones de las librerías).
+- El paquete se compara al empaquetar con la API pública de la 2.6.4.
+
 # v.2.6.4
 Parche: firmar varios JWT con la misma clave en el mismo proceso ya no falla. Sin cambios en la API pública.
 Corrección de un fallo: JsonWebTokenService.Create liberaba el RSA de la clave privada al terminar, pero IdentityModel guardaba en caché el firmador de esa clave y lo reutilizaba en el siguiente token, con el RSA ya liberado: el segundo Create con la misma clave lanzaba ObjectDisposedException. Tras el fallo, IdentityModel quita ese firmador de la caché, así que el siguiente funcionaba y el otro volvía a fallar: en una API, uno de cada dos inicios de sesión desde que arranca (leído en el código de IdentityModel 7.2.0; el test comprueba el segundo). Ahora el firmador no se guarda en caché. Test nuevo que crea dos tokens seguidos y comprueba la firma de los dos.
