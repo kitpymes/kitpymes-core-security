@@ -704,6 +704,43 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        [DataRow(0, 16, 13, "IterCount")]
+        [DataRow(-1, 16, 13, "IterCount")]
+        [DataRow(1000, 0, 13, "SaltLength")]
+        [DataRow(1000, -1, 13, "SaltLength")]
+        [DataRow(1000, 16, 12, "HeaderByteLength")]
+        public void Create_Passing_ParametersThatVerifyRejects_Throws(int iterCount, int saltLength, int headerByteLength, string name)
+        {
+            // Hasta la 2.6.4, Create no miraba los mínimos: con 0 iteraciones lanzaba otra excepción, con sal 0 creaba
+            // hashes que Verify rechaza siempre y con una cabecera de menos de 13 bytes la sal pisaba la cabecera.
+            Action<PasswordOptions> options = x => x.WithEnabled();
+            var settings = options.ToConfigureOrDefault().PasswordSettings;
+            settings.EncryptionSettings.IterCount = iterCount;
+            settings.EncryptionSettings.SaltLength = saltLength;
+            settings.EncryptionSettings.HeaderByteLength = headerByteLength;
+
+            var exception = Assert.ThrowsExactly<global::Kitpymes.Core.Shared.Util.SharedException>(() => new PasswordService(settings).Create(PlainPassword));
+
+            StringAssert.Contains(exception.Message, name);
+        }
+
+        [TestMethod]
+        public void Create_Passing_MinimumParameters_CreatesHashThatVerifies()
+        {
+            Action<PasswordOptions> options = x => x.WithEnabled();
+            var settings = options.ToConfigureOrDefault().PasswordSettings;
+            settings.EncryptionSettings.IterCount = 1;
+            settings.EncryptionSettings.SaltLength = 1;
+            settings.EncryptionSettings.HeaderByteLength = 13;
+            var service = new PasswordService(settings);
+
+            var (hashPassword, errors) = service.Create(PlainPassword);
+
+            Assert.AreEqual(0, errors.Count);
+            Assert.IsTrue(service.Verify(PlainPassword, hashPassword));
+        }
+
+        [TestMethod]
         public void Create_Passing_SaltLengthAtLimit_CreatesHashThatVerifies()
         {
             var service = CreateService(1, 1000, 1024);
