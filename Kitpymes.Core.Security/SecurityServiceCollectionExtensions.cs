@@ -8,7 +8,6 @@
 namespace Kitpymes.Core.Security;
 
 using System;
-using System.Linq;
 using Kitpymes.Core.Shared.Extensions;
 using Kitpymes.Core.Security.Authentication;
 using Kitpymes.Core.Security.Encryptor.Extensions;
@@ -83,7 +82,7 @@ public static class SecurityServiceCollectionExtensions
 
         // Sin sección SecuritySettings en IConfiguration se registran los ajustes que se pasan (antes, uno por defecto).
         // Con sección, como siempre, los de la configuración. No se mezclan: lo que se carga debajo usa lo pasado.
-        if (!services.Any(x => x.ServiceType == typeof(SecuritySettings))
+        if (!services.ToExists<SecuritySettings>()
             && services.ToService<IConfiguration>()?.GetSection(nameof(SecuritySettings)).Exists() != true)
         {
             services.AddSingleton(settings);
