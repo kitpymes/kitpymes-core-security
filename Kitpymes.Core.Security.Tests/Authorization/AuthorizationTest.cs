@@ -302,6 +302,33 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        public void LoadSecurity_Passing_CodeSettingsWithoutConfiguration_Uses_ThemForSchemeAndRegisteredSettings()
+        {
+            // Hasta la 2.6.4, LoadSecurity con ajustes por código leía de IConfiguration el esquema de la política por
+            // defecto y el SecuritySettings que registra: sin configuración, ni esquema ni los ajustes pasados.
+            using var rsa = System.Security.Cryptography.RSA.Create();
+            var services = new ServiceCollection();
+
+            services.LoadSecurity(sec => sec
+                .WithAuthentication(auth => auth.WithJsonWebToken(jwt => jwt
+                    .WithEnabled()
+                    .WithScheme("EsquemaCodigo")
+                    .WithPrivateKey(Convert.ToBase64String(rsa.ExportRSAPrivateKey()))
+                    .WithPublicKey(Convert.ToBase64String(rsa.ExportRSAPublicKey()))))
+                .WithAuthorization(new AuthorizationSettings
+                {
+                    Enabled = true,
+                    DefaultPolicy = new DefaultPolicySettings { RequiredSchemes = true, RequireAuthenticatedUser = true },
+                }));
+
+            var policy = GetOptions(services).DefaultPolicy;
+            CollectionAssert.AreEqual(new[] { "EsquemaCodigo" }, policy.AuthenticationSchemes.ToArray());
+
+            using var provider = services.BuildServiceProvider();
+            Assert.AreEqual("EsquemaCodigo", provider.GetRequiredService<SecuritySettings>().AuthenticationSettings?.JsonWebTokenSettings?.AuthenticateScheme);
+        }
+
+        [TestMethod]
         public void LoadAuthorization_Passing_OnlyRequiredSchemes_Requires_AuthenticatedUser_With_Scheme()
         {
             // Hasta la 2.6.0, con RequiredSchemes sola la política por defecto se quedaba sin requisitos y ASP.NET Core
