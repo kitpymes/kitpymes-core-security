@@ -1065,11 +1065,12 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
-        [DataRow(73, true)]
-        [DataRow(74, false)]
-        public void CreateRandom_WithRequiredUniqueCharsAndEspecialChars_Fits_73(int requiredMinLength, bool mustCreate)
+        [DataRow(72, true)]
+        [DataRow(73, false)]
+        public void CreateRandom_WithRequiredUniqueCharsAndEspecialChars_Fits_72(int requiredMinLength, bool mustCreate)
         {
-            // Con especiales hay 73 caracteres distintos: 10 dígitos, 26 minúsculas, 26 mayúsculas y 11 especiales.
+            // Con especiales hay 72 caracteres distintos: 10 dígitos, 26 minúsculas, 26 mayúsculas y 10 especiales
+            // (73 hasta la 2.6.5, con la '¿').
             Action<PasswordOptions> options = x => x.WithEnabled().WithRequiredUniqueChars().WithRequireEspecialCharacters().WithRequiredMinLength(requiredMinLength);
             var service = new PasswordService(options.ToConfigureOrDefault().PasswordSettings);
 
@@ -1078,7 +1079,7 @@ namespace Kitypmes.Core.Security.Tests
             if (mustCreate)
             {
                 Assert.IsNotNull(plainPassword);
-                Assert.AreEqual(73, plainPassword.Distinct().Count());
+                Assert.AreEqual(72, plainPassword.Distinct().Count());
             }
             else
             {
