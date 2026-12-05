@@ -1,5 +1,5 @@
 ﻿// -----------------------------------------------------------------------
-// <copyright file="CustomCookieAuthenticationEvents.cs" company="Kitpymes">
+// <copyright file="CustomCookieAuthenticationEvents.Obsolete.cs" company="Kitpymes">
 // Copyright (c) Kitpymes. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project docs folder for full license information.
 // </copyright>
@@ -9,6 +9,7 @@ namespace Kitpymes.Core.Security.Authentication.Cookies.Extensions;
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -35,6 +36,8 @@ using Microsoft.Extensions.DependencyInjection;
 /// Inicializa una nueva instancia de la clase <see cref="CustomCookieAuthenticationEvents"/>.
 /// </remarks>
 /// <param name="httpContextAccessor">Servicio para tener acceso al http context.</param>
+[Obsolete("Nunca se ha enganchado a la autenticación por cookies y su ValidatePrincipal no valida nada: no tiene sustituto. Se elimina en 3.0.0.", DiagnosticId = "KPY0012")]
+[EditorBrowsable(EditorBrowsableState.Never)]
 public class CustomCookieAuthenticationEvents(IHttpContextAccessor httpContextAccessor)
     : CookieAuthenticationEvents
 {
