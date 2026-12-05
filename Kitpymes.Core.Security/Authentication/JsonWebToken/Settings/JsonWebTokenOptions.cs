@@ -147,6 +147,9 @@ public class JsonWebTokenOptions
             Seconds = seconds.ToThrowIfLess(0),
         };
 
+        // Con todo a 0, el token caduca al crearse: se avisa aquí, al configurar, y no al crear el primer token.
+        _ = JsonWebTokenSettings.Expire.ToDurationOrThrow();
+
         return this;
     }
 
