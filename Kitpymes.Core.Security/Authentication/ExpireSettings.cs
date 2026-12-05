@@ -7,6 +7,8 @@
 
 namespace Kitpymes.Core.Security.Authentication
 {
+    using System;
+
     /*
         Clase para la configuración de la fecha de expiración ExpireSettings
         Contiene los métodos para la configuración de la fecha de expiración
@@ -40,6 +42,11 @@ namespace Kitpymes.Core.Security.Authentication
         /// Valor por defecto que indica los segundos de expiración.
         /// </summary>
         public const int DefaultSeconds = 0;
+
+        /// <summary>
+        /// Mensaje del error de una caducidad que no es mayor que 0.
+        /// </summary>
+        internal const string NotPositiveMessage = "La caducidad del token tiene que ser mayor que 0 (días, horas, minutos y segundos): con 0, el token caduca en el mismo momento en que se crea.";
 
         private int _days = DefaultDays;
         private int _hours = DefaultHours;
@@ -108,6 +115,18 @@ namespace Kitpymes.Core.Security.Authentication
                     _seconds = value.Value;
                 }
             }
+        }
+        /// <summary>
+        /// Devuelve la duración y lanza <c>SharedException</c> si no es mayor que 0.
+        /// </summary>
+        /// <returns>La duración.</returns>
+        internal TimeSpan ToDurationOrThrow()
+        {
+            var duration = new TimeSpan(_days, _hours, _minutes, _seconds);
+
+            Shared.Util.Verify.ToThrowIf(NotPositiveMessage, () => duration <= TimeSpan.Zero);
+
+            return duration;
         }
     }
 }

@@ -72,11 +72,8 @@ public class JsonWebTokenService(JsonWebTokenSettings settings)
 
         JsonWebTokenSettings.PrivateKey.ToThrowIfNullOrEmpty();
 
-        var expires = DateTime.UtcNow.Add(new TimeSpan(
-           JsonWebTokenSettings.Expire.Days!.Value,
-           JsonWebTokenSettings.Expire.Hours!.Value,
-           JsonWebTokenSettings.Expire.Minutes!.Value,
-           JsonWebTokenSettings.Expire.Seconds!.Value));
+        // Con 0, el token caducaría al crearse y IdentityModel lanzaría IDX12401: mejor un error que lo diga.
+        var expires = DateTime.UtcNow.Add(JsonWebTokenSettings.Expire.ToDurationOrThrow());
 
         using RSA rsa = RSA.Create();
         rsa.ImportRSAPrivateKey(Convert.FromBase64String(JsonWebTokenSettings.PrivateKey!), out _);

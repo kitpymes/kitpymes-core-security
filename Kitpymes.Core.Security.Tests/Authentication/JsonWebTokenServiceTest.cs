@@ -72,6 +72,37 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        public void WithExpire_Passing_AllZero_Throws_OwnMessage()
+        {
+            // Hasta la 2.6.5, la caducidad 0 se aceptaba al configurar y el primer token lanzaba IDX12401 de IdentityModel.
+            var exception = Assert.ThrowsExactly<SharedException>(() => new JsonWebTokenOptions().WithExpire(0, 0, 0, 0));
+
+            StringAssert.Contains(exception.Message, "La caducidad del token tiene que ser mayor que 0");
+            Assert.AreEqual(1, new JsonWebTokenOptions().WithExpire(0, 0, 0, 1).JsonWebTokenSettings.Expire.Seconds);
+        }
+
+        [TestMethod]
+        public void Create_Passing_ZeroExpireFromSettings_Throws_OwnMessage()
+        {
+            // Por configuración no pasa por WithExpire: Create da el mismo mensaje en vez de IDX12401.
+            using RSA rsa = RSA.Create();
+            var privateKey = Convert.ToBase64String(rsa.ExportRSAPrivateKey());
+            var publicKey = Convert.ToBase64String(rsa.ExportRSAPublicKey());
+            var service = services.LoadSecurity(sec =>
+                sec.WithAuthentication(auth =>
+                    auth.WithJsonWebToken(options =>
+                    {
+                        options.WithEnabled().WithPrivateKey(privateKey).WithPublicKey(publicKey);
+                        options.JsonWebTokenSettings.Expire = new ExpireSettings { Days = 0, Hours = 0, Minutes = 0, Seconds = 0 };
+                    })))
+                            .GetAuthJsonWebToken();
+
+            var exception = Assert.ThrowsExactly<SharedException>(() => service.Create(new Claim("name", "ana")));
+
+            StringAssert.Contains(exception.Message, "La caducidad del token tiene que ser mayor que 0");
+        }
+
+        [TestMethod]
         public void JsonWebTokenOptions_Passing_Empties_Claims_To_Service_Returns_SharedException()
         {
             // Para crear claves RSA online: https://dotnetfiddle.net/EgxEwu
