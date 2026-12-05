@@ -69,6 +69,8 @@ public class PasswordService(PasswordSettings settings)
     {
         Shared.Util.Verify.ToThrowIf($"{nameof(PasswordSettings)} is not enabled.", () => PasswordSettings.Enabled == false);
 
+        ThrowIfMinGreaterThanMax();
+
         var chars = new List<char>();
 
         if (PasswordSettings.RequireDigit == true)
@@ -151,6 +153,8 @@ public class PasswordService(PasswordSettings settings)
         Shared.Util.Verify.ToThrowIf(
             $"{nameof(EncryptionSettings.HeaderByteLength)} tiene que ser al menos {MinHeaderByteLength} bytes: la marca de formato y tres enteros.",
             () => PasswordSettings.EncryptionSettings.HeaderByteLength < MinHeaderByteLength);
+
+        ThrowIfMinGreaterThanMax();
 
         var errors = Validate(plainPassword);
 
@@ -276,6 +280,12 @@ public class PasswordService(PasswordSettings settings)
 
         return randomBytes;
     }
+
+    // Con el mínimo por encima del máximo, ninguna contraseña cumple: Create rechazaría todas y CreateRandom daría null.
+    private void ThrowIfMinGreaterThanMax()
+        => Shared.Util.Verify.ToThrowIf(
+            $"{nameof(PasswordSettings.RequiredMinLength)} ({PasswordSettings.RequiredMinLength}) no puede ser mayor que {nameof(PasswordSettings.RequiredMaxLength)} ({PasswordSettings.RequiredMaxLength}).",
+            () => PasswordSettings.RequiredMinLength > PasswordSettings.RequiredMaxLength);
 
     private string CreatePassword(string plainPassword)
     {

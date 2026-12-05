@@ -82,22 +82,58 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
-        public void Create_Passing_ZeroExpireFromSettings_Throws_OwnMessage()
+        public void WithExpire_Passing_AllZero_KeepsPreviousExpire()
         {
-            // Por configuración no pasa por WithExpire: Create da el mismo mensaje en vez de IDX12401.
+            var options = new JsonWebTokenOptions().WithExpire(0, 1, 0, 0);
+
+            Assert.ThrowsExactly<SharedException>(() => options.WithExpire(0, 0, 0, 0));
+
+            Assert.AreEqual(1, options.JsonWebTokenSettings.Expire.Hours);
+        }
+
+        [TestMethod]
+        public void WithExpire_Passing_TooLarge_Throws_OwnMessage()
+        {
+            // Antes, new TimeSpan lanzaba ArgumentOutOfRangeException con valores así.
+            var exception = Assert.ThrowsExactly<SharedException>(() => new JsonWebTokenOptions().WithExpire(int.MaxValue, int.MaxValue, 0, 0));
+
+            StringAssert.Contains(exception.Message, "demasiado grande");
+        }
+
+        [TestMethod]
+        public void LoadSecurity_Passing_ZeroExpireInSettings_Throws_OwnMessage()
+        {
+            // Por configuración no pasa por WithExpire: se comprueba al registrar, no en el primer inicio de sesión.
             using RSA rsa = RSA.Create();
             var privateKey = Convert.ToBase64String(rsa.ExportRSAPrivateKey());
             var publicKey = Convert.ToBase64String(rsa.ExportRSAPublicKey());
-            var service = services.LoadSecurity(sec =>
+
+            var exception = Assert.ThrowsExactly<SharedException>(() => services.LoadSecurity(sec =>
                 sec.WithAuthentication(auth =>
                     auth.WithJsonWebToken(options =>
                     {
                         options.WithEnabled().WithPrivateKey(privateKey).WithPublicKey(publicKey);
                         options.JsonWebTokenSettings.Expire = new ExpireSettings { Days = 0, Hours = 0, Minutes = 0, Seconds = 0 };
-                    })))
-                            .GetAuthJsonWebToken();
+                    }))));
 
-            var exception = Assert.ThrowsExactly<SharedException>(() => service.Create(new Claim("name", "ana")));
+            StringAssert.Contains(exception.Message, "La caducidad del token tiene que ser mayor que 0");
+        }
+
+        [TestMethod]
+        [DataRow(0, 0, 0, 0)]
+        [DataRow(-1, 0, 0, 0)]
+        [DataRow(1, -24, 0, 0)]
+        public void Create_Passing_NotPositiveExpireInSettings_Throws_OwnMessage(int days, int hours, int minutes, int seconds)
+        {
+            // Si los ajustes cambian después de registrar (o se crea el servicio a mano), Create también lo comprueba.
+            using RSA rsa = RSA.Create();
+            var settings = new JsonWebTokenSettings
+            {
+                PrivateKey = Convert.ToBase64String(rsa.ExportRSAPrivateKey()),
+                Expire = new ExpireSettings { Days = days, Hours = hours, Minutes = minutes, Seconds = seconds },
+            };
+
+            var exception = Assert.ThrowsExactly<SharedException>(() => new JsonWebTokenService(settings).Create(new Claim("name", "ana")));
 
             StringAssert.Contains(exception.Message, "La caducidad del token tiene que ser mayor que 0");
         }

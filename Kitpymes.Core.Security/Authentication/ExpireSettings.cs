@@ -48,6 +48,11 @@ namespace Kitpymes.Core.Security.Authentication
         /// </summary>
         internal const string NotPositiveMessage = "La caducidad del token tiene que ser mayor que 0 (días, horas, minutos y segundos): con 0, el token caduca en el mismo momento en que se crea.";
 
+        /// <summary>
+        /// Mensaje del error de una caducidad que no cabe en un TimeSpan.
+        /// </summary>
+        internal const string TooLargeMessage = "La caducidad del token es demasiado grande.";
+
         private int _days = DefaultDays;
         private int _hours = DefaultHours;
         private int _minutes = DefaultMinutes;
@@ -116,17 +121,21 @@ namespace Kitpymes.Core.Security.Authentication
                 }
             }
         }
+
         /// <summary>
-        /// Devuelve la duración y lanza <c>SharedException</c> si no es mayor que 0.
+        /// Devuelve la duración y lanza <c>SharedException</c> si no es mayor que 0 o no cabe en un <see cref="TimeSpan"/>.
         /// </summary>
         /// <returns>La duración.</returns>
         internal TimeSpan ToDurationOrThrow()
         {
-            var duration = new TimeSpan(_days, _hours, _minutes, _seconds);
+            // En segundos y con long: new TimeSpan lanzaría ArgumentOutOfRangeException con valores enormes.
+            var seconds = (_days * 86_400L) + (_hours * 3_600L) + (_minutes * 60L) + _seconds;
 
-            Shared.Util.Verify.ToThrowIf(NotPositiveMessage, () => duration <= TimeSpan.Zero);
+            Shared.Util.Verify.ToThrowIf(NotPositiveMessage, () => seconds <= 0);
 
-            return duration;
+            Shared.Util.Verify.ToThrowIf(TooLargeMessage, () => seconds > (long)TimeSpan.MaxValue.TotalSeconds);
+
+            return TimeSpan.FromSeconds(seconds);
         }
     }
 }

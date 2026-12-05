@@ -1148,6 +1148,7 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         #endregion CreateRandom
+
         #region RequiredMaxLength y especiales (2.7.0)
 
         [TestMethod]
@@ -1218,6 +1219,19 @@ namespace Kitypmes.Core.Security.Tests
             var service = CreatePolicyService(x => x.WithEnabled().WithRequireEspecialCharacters());
 
             Assert.AreEqual(0, service.Validate("abcdef¿").Count);
+        }
+
+        [TestMethod]
+        public void CreateAndCreateRandom_Passing_MinGreaterThanMax_Throws()
+        {
+            // Con el mínimo por encima del máximo ninguna contraseña cumple: mejor un error que un rechazo siempre.
+            var service = CreatePolicyService(x => x.WithEnabled().WithRequiredMinLength(20).WithRequiredMaxLength(10));
+
+            var create = Assert.ThrowsExactly<global::Kitpymes.Core.Shared.Util.SharedException>(() => service.Create("abcdefghijklmnopqrstu"));
+            Assert.ThrowsExactly<global::Kitpymes.Core.Shared.Util.SharedException>(() => service.CreateRandom());
+
+            StringAssert.Contains(create.Message, "RequiredMinLength (20) no puede ser mayor que RequiredMaxLength (10)");
+            Assert.IsNotNull(CreatePolicyService(x => x.WithEnabled().WithRequiredMinLength(10).WithRequiredMaxLength(10)).CreateRandom());
         }
 
         #endregion RequiredMaxLength y especiales (2.7.0)

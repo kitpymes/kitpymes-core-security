@@ -192,8 +192,10 @@ namespace Kitpymes.Core.Security.Password.Settings
         /// <para><strong>Default:</strong> <see cref="DefaultRequiredMaxLength"/> = 1024. Un valor menor que 1 se ignora.</para>
         /// </summary>
         /// <remarks>
-        /// <para>Acota la memoria y el tamaño de las peticiones. El coste de PBKDF2 casi no depende de la longitud
-        /// (con .NET 10, de 117 ms con 64 caracteres a 135 ms con 10 millones, a 600 000 iteraciones).</para>
+        /// <para>Lo comprueban Validate, Create y CreateRandom; Verify no, como el resto de la política, para no dejar fuera a quien
+        /// ya tenía una contraseña más larga. No protege el inicio de sesión de una petición enorme: eso lo limita el servidor
+        /// (el tamaño máximo de la petición). El coste de PBKDF2 casi no depende de la longitud (con .NET 10, de 117 ms con
+        /// 64 caracteres a 135 ms con 10 millones, a 600 000 iteraciones).</para>
         /// </remarks>
         public int? RequiredMaxLength
         {

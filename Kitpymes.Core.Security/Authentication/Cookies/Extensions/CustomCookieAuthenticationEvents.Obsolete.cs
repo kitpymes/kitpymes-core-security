@@ -36,7 +36,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// Inicializa una nueva instancia de la clase <see cref="CustomCookieAuthenticationEvents"/>.
 /// </remarks>
 /// <param name="httpContextAccessor">Servicio para tener acceso al http context.</param>
-[Obsolete("Nunca se ha enganchado a la autenticación por cookies y su ValidatePrincipal no valida nada: no tiene sustituto. Se elimina en 3.0.0.", DiagnosticId = "KPY0012")]
+[Obsolete("La librería nunca lo ha registrado y no valida nada útil: ValidatePrincipal sólo exige que exista la claim LastUpdated y RedirectToAccessDenied lanza UnauthorizedAccessException en vez de redirigir. No tiene sustituto en la librería: use CookieAuthenticationEvents o sus propios eventos. Se elimina en 3.0.0.", DiagnosticId = "KPY0012")]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public class CustomCookieAuthenticationEvents(IHttpContextAccessor httpContextAccessor)
     : CookieAuthenticationEvents
