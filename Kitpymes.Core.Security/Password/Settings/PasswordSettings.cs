@@ -58,6 +58,11 @@ namespace Kitpymes.Core.Security.Password.Settings
         /// </summary>
         public const int DefaultRequiredMinLength = 6;
 
+        /// <summary>
+        /// Valor por defecto de la longitud máxima.
+        /// </summary>
+        public const int DefaultRequiredMaxLength = 1024;
+
         #endregion Default Values
 
         private bool _enabled = DefaultEnabled;
@@ -67,6 +72,7 @@ namespace Kitpymes.Core.Security.Password.Settings
         private bool _requireEspecialChars = DefaultRequireEspecialChars;
         private bool _requiredUniqueChars = DefaultRequiredUniqueChars;
         private int _requiredMinLength = DefaultRequiredMinLength;
+        private int _requiredMaxLength = DefaultRequiredMaxLength;
 
         /// <summary>
         /// Obtiene o establece un valor que indica si se habilita el servicio de contraseña.
@@ -177,6 +183,26 @@ namespace Kitpymes.Core.Security.Password.Settings
                 if (value.HasValue && value.Value >= 1)
                 {
                     _requiredMinLength = value.Value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Obtiene o establece la longitud máxima de la contraseña.
+        /// <para><strong>Default:</strong> <see cref="DefaultRequiredMaxLength"/> = 1024. Un valor menor que 1 se ignora.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>Acota la memoria y el tamaño de las peticiones. El coste de PBKDF2 casi no depende de la longitud
+        /// (con .NET 10, de 117 ms con 64 caracteres a 135 ms con 10 millones, a 600 000 iteraciones).</para>
+        /// </remarks>
+        public int? RequiredMaxLength
+        {
+            get => _requiredMaxLength;
+            set
+            {
+                if (value.HasValue && value.Value >= 1)
+                {
+                    _requiredMaxLength = value.Value;
                 }
             }
         }

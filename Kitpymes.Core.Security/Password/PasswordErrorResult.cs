@@ -46,5 +46,10 @@ namespace Kitpymes.Core.Security.Password
         /// La contraseña requiere que contenga algún caracter en mayúscula.
         /// </summary>
         RequireUppercase,
+
+        /// <summary>
+        /// La contraseña supera la longitud máxima.
+        /// </summary>
+        RequiredMaxLength,
     }
 }

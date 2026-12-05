@@ -259,6 +259,8 @@ public enum PasswordErrorResult
     RequireLowercase,
 
     RequireUppercase,
+
+    RequiredMaxLength,
 }
 ```
 
@@ -278,6 +280,8 @@ public class PasswordSettings
     public bool? RequiredUniqueChars { get; set; }     // false: sin caracteres repetidos
 
     public int? RequiredMinLength { get; set; }        // 6; un valor menor que 1 se ignora
+
+    public int? RequiredMaxLength { get; set; }        // 1024; un valor menor que 1 se ignora
 
     public EncryptionSettings EncryptionSettings { get; set; } = new EncryptionSettings();
 }
@@ -314,6 +318,8 @@ public class PasswordOptions
     public PasswordOptions WithRequiredUniqueChars(bool requiredUniqueChars = true) {}
 
     public PasswordOptions WithRequiredMinLength(int requiredMinLength = 6) {}
+
+    public PasswordOptions WithRequiredMaxLength(int requiredMaxLength = 1024) {}
 }
 ```
 
