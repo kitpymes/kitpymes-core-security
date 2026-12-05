@@ -889,6 +889,8 @@ namespace Kitypmes.Core.Security.Tests
 
         #region CustomCookieAuthenticationEvents
 
+#pragma warning disable KPY0012 // Obsoleto desde la 2.7.0: se prueba mientras exista.
+
         private static CookieValidatePrincipalContext CreateValidateContext(ICookiesService cookiesService, params Claim[] claims)
         {
             var services = new ServiceCollection();
@@ -1038,6 +1040,8 @@ namespace Kitypmes.Core.Security.Tests
             Assert.AreEqual("Anonymous", json.RootElement.GetProperty("User").GetString());
             Assert.IsFalse(json.RootElement.TryGetProperty("Request", out _));
         }
+
+#pragma warning restore KPY0012
 
         #endregion CustomCookieAuthenticationEvents
     }
