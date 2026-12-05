@@ -1148,5 +1148,78 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         #endregion CreateRandom
+        #region RequiredMaxLength y especiales (2.7.0)
+
+        [TestMethod]
+        public void Validate_Passing_LongerThanDefaultMax_Returns_RequiredMaxLength()
+        {
+            var service = CreatePolicyService(x => x.WithEnabled());
+
+            Assert.AreEqual(1024, PasswordSettings.DefaultRequiredMaxLength);
+            Assert.IsFalse(service.Validate(new string('a', 1024)).Contains(PasswordErrorResult.RequiredMaxLength));
+            CollectionAssert.AreEqual(new[] { PasswordErrorResult.RequiredMaxLength }, service.Validate(new string('a', 1025)).ToArray());
+        }
+
+        [TestMethod]
+        public void Create_Passing_LongerThanMax_Returns_NoHashAndRequiredMaxLength()
+        {
+            var service = CreatePolicyService(x => x.WithEnabled().WithRequiredMinLength(1).WithRequiredMaxLength(10));
+
+            var (hash, errors) = service.Create(new string('a', 11));
+            var (okHash, okErrors) = service.Create(new string('a', 10));
+
+            Assert.IsNull(hash);
+            CollectionAssert.AreEqual(new[] { PasswordErrorResult.RequiredMaxLength }, errors.ToArray());
+            Assert.IsNotNull(okHash);
+            Assert.AreEqual(0, okErrors.Count);
+        }
+
+        [TestMethod]
+        public void Verify_Passing_HashOfPasswordLongerThanNewMax_Returns_True()
+        {
+            // El máximo, como la política, sólo se comprueba al crear: una contraseña que ya existía sigue entrando.
+            var (hash, _) = CreatePolicyService(x => x.WithEnabled().WithRequiredMaxLength(100)).Create(new string('a', 50));
+
+            Assert.IsTrue(CreatePolicyService(x => x.WithEnabled().WithRequiredMaxLength(10)).Verify(new string('a', 50), hash));
+        }
+
+        [TestMethod]
+        public void RequiredMaxLength_Passing_LessThanOne_Returns_IgnoredInSettingsAndThrowsInOptions()
+        {
+            var settings = new PasswordSettings { RequiredMaxLength = 0 };
+            settings.RequiredMaxLength = -1;
+            settings.RequiredMaxLength = null;
+
+            Assert.AreEqual(1024, settings.RequiredMaxLength);
+            Assert.ThrowsExactly<global::Kitpymes.Core.Shared.Util.SharedException>(() => new PasswordOptions().WithRequiredMaxLength(0));
+            Assert.AreEqual(1, new PasswordOptions().WithRequiredMaxLength(1).PasswordSettings.RequiredMaxLength);
+        }
+
+        [TestMethod]
+        public void CreateRandom_Passing_EspecialChars_Returns_OnlyAsciiEspecialChars()
+        {
+            // Hasta la 2.6.5 podía salir la '¿' (fuera de ASCII): problemas de teclado y de codificación.
+            var service = CreatePolicyService(x => x.WithEnabled().WithRequireEspecialCharacters().WithRequiredMinLength(60));
+
+            for (var i = 0; i < 300; i++)
+            {
+                var password = service.CreateRandom();
+
+                Assert.IsNotNull(password);
+                Assert.IsTrue(password.All(char.IsAscii), password);
+                Assert.IsTrue(password.Any(c => "@#%&*?_-+=".Contains(c)), password);
+            }
+        }
+
+        [TestMethod]
+        public void Validate_Passing_InvertedQuestionMark_Returns_AcceptedAsEspecialChar()
+        {
+            // CreateRandom ya no la genera, pero quien la tenga en su contraseña sigue cumpliendo los especiales.
+            var service = CreatePolicyService(x => x.WithEnabled().WithRequireEspecialCharacters());
+
+            Assert.AreEqual(0, service.Validate("abcdef¿").Count);
+        }
+
+        #endregion RequiredMaxLength y especiales (2.7.0)
     }
 }

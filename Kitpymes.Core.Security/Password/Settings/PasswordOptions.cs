@@ -111,4 +111,16 @@ public class PasswordOptions
 
         return this;
     }
+
+    /// <summary>
+    /// Establece la longitud máxima de la contraseña.
+    /// </summary>
+    /// <param name="requiredMaxLength">Longitud máxima.</param>
+    /// <returns>PasswordOptions | SharedException: si requiredMaxLength es menor que 1.</returns>
+    public PasswordOptions WithRequiredMaxLength(int requiredMaxLength = PasswordSettings.DefaultRequiredMaxLength)
+    {
+        PasswordSettings.RequiredMaxLength = requiredMaxLength.ToThrowIfLess(1);
+
+        return this;
+    }
 }

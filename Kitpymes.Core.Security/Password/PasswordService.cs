@@ -55,7 +55,8 @@ public class PasswordService(PasswordSettings settings)
 
     private const string Digits = "0123456789";
 
-    private const string EspecialChars = "@#%&*?¿_-+=";
+    // Sólo ASCII: la '¿' daba problemas de teclado y de codificación al usar la contraseña (Validate la sigue aceptando).
+    private const string EspecialChars = "@#%&*?_-+=";
 
     private const string Lowercase = "abcdefghijklmnopqrstuvwxyz";
 
@@ -200,6 +201,11 @@ public class PasswordService(PasswordSettings settings)
             if (PasswordSettings.RequiredMinLength.HasValue && plainPassword.ToIsLess(PasswordSettings.RequiredMinLength.Value))
             {
                 errors.Add(PasswordErrorResult.RequiredMinLength);
+            }
+
+            if (PasswordSettings.RequiredMaxLength.HasValue && plainPassword!.Length > PasswordSettings.RequiredMaxLength.Value)
+            {
+                errors.Add(PasswordErrorResult.RequiredMaxLength);
             }
 
             if (PasswordSettings.RequiredUniqueChars == true && !plainPassword.ToIsContainsUniqueChars())
