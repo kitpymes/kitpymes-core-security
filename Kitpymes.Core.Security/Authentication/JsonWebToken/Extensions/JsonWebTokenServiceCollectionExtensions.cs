@@ -69,6 +69,9 @@ public static class JsonWebTokenServiceCollectionExtensions
             var validPrivateKey = settings.PrivateKey.ToThrowIfNullOrEmpty();
 
             var validPublicKey = settings.PublicKey.ToThrowIfNullOrEmpty();
+
+            // La caducidad que llega por configuración no pasa por WithExpire: se comprueba al registrar, no en el primer inicio de sesión.
+            _ = settings.Expire.ToDurationOrThrow();
 #if DEBUG
             IdentityModelEventSource.ShowPII = true;
             IdentityModelEventSource.LogCompleteSecurityArtifact = true;

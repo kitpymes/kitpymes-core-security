@@ -136,10 +136,10 @@ public class JsonWebTokenOptions
     /// <param name="hours">Valor en horas.</param>
     /// <param name="minutes">Valor en minutos.</param>
     /// <param name="seconds">Valor en segundos.</param>
-    /// <returns>JsonWebTokenOptions | ArgumentException: si algun valor es menor que cero.</returns>
+    /// <returns>JsonWebTokenOptions | SharedException: si algún valor es menor que cero, si todos son 0 o si la suma es demasiado grande.</returns>
     public JsonWebTokenOptions WithExpire(int days = ExpireSettings.DefaultDays, int hours = ExpireSettings.DefaultHours, int minutes = ExpireSettings.DefaultMinutes, int seconds = ExpireSettings.DefaultSeconds)
     {
-        JsonWebTokenSettings.Expire = new ExpireSettings
+        var expire = new ExpireSettings
         {
             Days = days.ToThrowIfLess(0),
             Hours = hours.ToThrowIfLess(0),
@@ -148,7 +148,10 @@ public class JsonWebTokenOptions
         };
 
         // Con todo a 0, el token caduca al crearse: se avisa aquí, al configurar, y no al crear el primer token.
-        _ = JsonWebTokenSettings.Expire.ToDurationOrThrow();
+        // Se comprueba antes de guardarlo: si se captura la excepción, las opciones no se quedan con la caducidad 0.
+        _ = expire.ToDurationOrThrow();
+
+        JsonWebTokenSettings.Expire = expire;
 
         return this;
     }
