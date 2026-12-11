@@ -10,10 +10,12 @@ namespace Kitpymes.Core.Security.Authentication.JsonWebToken;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Kitpymes.Core.Security.Authentication.JsonWebToken.Settings;
 using Kitpymes.Core.Shared.Extensions;
+using Kitpymes.Core.Shared.Util;
 using Microsoft.IdentityModel.Tokens;
 
 /*
@@ -68,7 +70,7 @@ public class JsonWebTokenService(JsonWebTokenSettings settings)
     /// <inheritdoc/>
     public CreateJsonWebTokenResult Create(IEnumerable<Claim> claims, IDictionary<string, IEnumerable<string>>? headers = null)
     {
-        claims.ToThrowIfNullOrAny();
+        claims.ToThrowIf(Messages.NullOrAny(nameof(claims)), () => claims is null || !claims.Any());
 
         JsonWebTokenSettings.PrivateKey.ToThrowIfNullOrEmpty();
 

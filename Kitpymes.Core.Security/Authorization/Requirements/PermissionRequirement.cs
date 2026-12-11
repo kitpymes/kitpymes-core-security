@@ -43,7 +43,7 @@ public class PermissionRequirementHandler : AuthorizationHandler<PermissionRequi
             return Task.CompletedTask;
         }
 
-        if (user.Permissions.ToIsNullOrAny() == true || user.Permissions.Contains(requirement.Permission) == false)
+        if (user.Permissions is null || !user.Permissions.Any() || !user.Permissions.Contains(requirement.Permission))
         {
             context.Fail(new AuthorizationFailureReason(this, "No posee el permiso requerido para la acción que desea realizar."));
 

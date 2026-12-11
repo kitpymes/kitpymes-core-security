@@ -8,6 +8,7 @@
 namespace Kitpymes.Core.Security.Authorization;
 
 using System;
+using System.Linq;
 using Kitpymes.Core.Security.Authentication;
 using Kitpymes.Core.Security.Authentication.JsonWebToken.Settings;
 using Kitpymes.Core.Security.Authorization.Settings;
@@ -103,7 +104,7 @@ public static class AuthorizationCollectionExtensions
 
                 if (!settings.Policies.ToIsNullOrEmpty())
                 {
-                    if (!settings.Policies.Roles.ToIsNullOrAny())
+                    if (settings.Policies.Roles is not null && settings.Policies.Roles.Any())
                     {
                         foreach (var role in settings.Policies.Roles)
                         {
@@ -111,7 +112,7 @@ public static class AuthorizationCollectionExtensions
                         }
                     }
 
-                    if (!settings.Policies.Permissions.ToIsNullOrAny())
+                    if (settings.Policies.Permissions is not null && settings.Policies.Permissions.Any())
                     {
                         foreach (var permission in settings.Policies.Permissions)
                         {
