@@ -1,3 +1,9 @@
+# v.2.7.1
+Corrección: funciona con Kitpymes.Core.Shared 3.0.0.
+- Con Shared 3.0.0, la 2.7.0 compilaba pero fallaba con MissingMethodException al crear un token (JsonWebTokenService.Create, VerifyExtensions.ToThrowIfNullOrAny), al registrar las políticas de roles y permisos y al comprobar un permiso (VerifyExtensions.ToIsNullOrAny): llamaba a métodos que Shared marcó obsoletos en la 2.1.0 (KPY0001) y quitó en la 3.0.0. Ya no los usa; hacen lo mismo que antes, con la misma excepción y el mismo mensaje.
+- Sigue dependiendo de Shared >= 2.0.1: vale con Shared 2.x y con 3.x. Para subir a Shared 3.0.0, subir antes a esta versión.
+- Sin cambios de API ni de comportamiento.
+
 # v.2.7.0
 Menor: longitud máxima de la contraseña, CreateRandom sin '¿', errores claros con la caducidad del JWT y CustomCookieAuthenticationEvents obsoleto.
 - PasswordSettings.RequiredMaxLength (1024 por defecto; un valor menor que 1 se ignora), PasswordOptions.WithRequiredMaxLength y PasswordErrorResult.RequiredMaxLength (añadido al final: los valores de antes no cambian). Validate, Create y CreateRandom la tienen en cuenta; Verify no, como el resto de la política, así que quien ya tuviera una contraseña más larga sigue entrando (y el inicio de sesión no queda protegido de una petición enorme: eso lo limita el tamaño máximo de petición del servidor). Medido con .NET 10 (KeyDerivation.Pbkdf2, HMACSHA256, 600 000 iteraciones): la longitud casi no encarece el hash (117 ms con 64 caracteres, 135 ms con 10 millones).
