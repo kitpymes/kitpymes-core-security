@@ -103,7 +103,7 @@ public static class AuthorizationCollectionExtensions
 
                 if (!settings.Policies.ToIsNullOrEmpty())
                 {
-                    if (!settings.Policies.Roles.ToIsNullOrAny())
+                    if (settings.Policies.Roles is not null)
                     {
                         foreach (var role in settings.Policies.Roles)
                         {
@@ -111,7 +111,7 @@ public static class AuthorizationCollectionExtensions
                         }
                     }
 
-                    if (!settings.Policies.Permissions.ToIsNullOrAny())
+                    if (settings.Policies.Permissions is not null)
                     {
                         foreach (var permission in settings.Policies.Permissions)
                         {

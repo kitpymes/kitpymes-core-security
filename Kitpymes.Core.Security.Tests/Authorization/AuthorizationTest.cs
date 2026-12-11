@@ -211,6 +211,23 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        public void LoadAuthorization_Passing_PermissionsWithoutRoles_Adds_PermissionPolicies()
+        {
+            var services = new ServiceCollection();
+
+            services.LoadAuthorization(new AuthorizationSettings
+            {
+                Enabled = true,
+                Policies = new PoliciesSettings { Roles = null, Permissions = new[] { "Users.Read" } },
+            });
+
+            var options = GetOptions(services);
+
+            Assert.IsNotNull(options.GetPolicy("Users.Read"));
+            Assert.IsNull(options.GetPolicy("Admin"));
+        }
+
+        [TestMethod]
         public void LoadAuthorization_Passing_RequireAuthenticatedUser_Sets_DefaultPolicy()
         {
             var services = new ServiceCollection();
