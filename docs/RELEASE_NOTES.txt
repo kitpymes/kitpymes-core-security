@@ -1,3 +1,18 @@
+# v.3.0.0
+Versión mayor: fuera lo obsoleto desde las 2.x, y Api 3.0.0, donde el usuario de la sesión sale de la autenticación.
+
+Cambios incompatibles y cómo migrar:
+1. Kitpymes.Core.Api >= 3.0.0 (antes, >= 2.4.0) y Kitpymes.Core.Shared >= 3.0.1 (antes, >= 2.0.1); con una anterior fijada, el restore falla con NU1605. Sus cambios, en sus notas; el que más afecta y no avisa el compilador: Application.LoadSession va después de UseAuthentication, y la sesión tiene usuario si la autenticación lo da por bueno, no por llevar cabecera Bearer. LoadSecurity de la aplicación encadena UseAuthentication y UseAuthorization: LoadSession va después de ella o, para que los manejadores de autorización vean la sesión, entre LoadAuthentication y LoadAuthorization (esto último, sólo con un esquema de autenticación). Api ya no trae Entities, Results ni YamlDotNet: quien los tomaba a través de Security tiene que referenciarlos él mismo.
+2. Se quita CustomCookieAuthenticationEvents (KPY0012): la librería nunca lo registró. Quien lo use, que herede de CookieAuthenticationEvents en su aplicación.
+3. Se quitan EncryptionSettings.AlgorithmName y EncryptionSettings.DefaultAlgorithmName (KPY0004): no hacían nada. El algoritmo lo marca KeyDerivationAlgorithm al crear el hash, y al verificar se lee del propio hash. Los hashes guardados siguen valiendo. "AlgorithmName" en appsettings se ignora: se puede borrar.
+4. El constructor de CookiesService ya no recibe IAuthenticationService. Antes: new CookiesService(settings, authenticationService, accessor). Después: new CookiesService(settings, accessor).
+   CAMBIO DE COMPORTAMIENTO: usa siempre el de la petición. En un HttpContext sin servicios, que sólo se da fuera de ASP.NET Core o en una prueba, antes usaba el del constructor y ahora lanza InvalidOperationException.
+
+Vulnerabilidades: ya no llega YamlDotNet, que hasta la 2.9.1 entraba en la 15.1.0 (GHSA-r5w3-c3gf-w53h, alta). Quien siga en la 2.x, que suba a la 2.10.0 o añada a su proyecto:
+  <PackageReference Include="YamlDotNet" Version="18.1.2" />
+
+Sin cambios, pero conviene saberlo: en una ruta que pide usuario, sin token o con uno que no vale, el desafío del JWT lanza UnauthorizedAccessException en vez de responder 401. La aplicación tiene que convertirla en un 401; si no, es un 500.
+
 # v.2.10.0
 Corrección de seguridad en una dependencia: YamlDotNet pasa de 15.1.0 a 18.1.2 (GHSA-r5w3-c3gf-w53h, gravedad alta). NuGet lo avisaba con NU1903, que con los avisos como errores no deja compilar. Es menor y no parche porque quien tomaba YamlDotNet a través de Security recibe otra versión mayor.
 - Llegaba a través de Kitpymes.Core.Api 2.4.0. Ni Security ni Api lo usan: sus ensamblados ni lo nombran.

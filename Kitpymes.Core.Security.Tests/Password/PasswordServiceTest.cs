@@ -520,26 +520,6 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
-        public void Verify_Passing_ObsoleteAlgorithmName_IsIgnored()
-        {
-            // AlgorithmName está obsoleto (KPY0004): no cambia ni Create ni Verify.
-            Action<PasswordOptions> options = x => x.WithEnabled();
-            var settings = options.ToConfigureOrDefault().PasswordSettings;
-#pragma warning disable KPY0004
-            Assert.AreEqual(EncryptionSettings.DefaultAlgorithmName, settings.EncryptionSettings.AlgorithmName);
-            settings.EncryptionSettings.AlgorithmName = "MD5";
-            settings.EncryptionSettings.AlgorithmName = " ";
-            Assert.AreEqual("MD5", settings.EncryptionSettings.AlgorithmName);
-#pragma warning restore KPY0004
-            var service = new PasswordService(settings);
-
-            var (hashPassword, _) = service.Create(PlainPassword);
-
-            Assert.IsTrue(service.Verify(PlainPassword, hashPassword));
-            Assert.IsTrue(CreateDefaultService().Verify(PlainPassword, hashPassword));
-        }
-
-        [TestMethod]
         public void NeedsRehash_Passing_HashWithCurrentParameters_Returns_False()
         {
             var service = CreateService(2, 2000, 32);
