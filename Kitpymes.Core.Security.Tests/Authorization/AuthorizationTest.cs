@@ -26,7 +26,7 @@ namespace Kitypmes.Core.Security.Tests
         {
             var claims = user is null
                 ? new List<Claim>()
-                : new List<Claim> { new Claim(ApiSession.UserClaimType, user.ToSerialize()) };
+                : new List<Claim> { new Claim(ApiSessionClaimTypes.User, user.ToSerialize()) };
 
             return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
         }
@@ -130,7 +130,7 @@ namespace Kitypmes.Core.Security.Tests
         {
             // Hasta la 2.6.1, una claim de sesión que no es JSON hacía lanzar JsonException en el manejador (un 500)
             // en vez de denegar.
-            var user = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ApiSession.UserClaimType, "no-es-json") }, "Test"));
+            var user = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ApiSessionClaimTypes.User, "no-es-json") }, "Test"));
 
             var roleContext = new AuthorizationHandlerContext(new[] { new RoleRequirement("Admin") }, user, null);
             await new RoleRequirementHandler().HandleAsync(roleContext);

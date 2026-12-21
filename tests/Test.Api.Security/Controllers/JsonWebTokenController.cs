@@ -29,7 +29,7 @@ namespace Tests.Api.Controllers
             }.ToSerialize();
 
             var jsonWebTokenResult = _jsonWebTokenService
-                .Create(new Claim(ApiSession.UserClaimType, userSession));
+                .Create(new Claim(ApiSessionClaimTypes.User, userSession));
 
             return Ok(jsonWebTokenResult);
         }
@@ -40,7 +40,7 @@ namespace Tests.Api.Controllers
         {
             var claimsPrincipal = HttpContext.User;
 
-            var userSession = claimsPrincipal.ToGet<UserSession>(ApiSession.UserClaimType);
+            var userSession = claimsPrincipal.ToGet<UserSession>(ApiSessionClaimTypes.User);
 
             return Ok(new
             {

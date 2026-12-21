@@ -1,3 +1,15 @@
+# v.2.8.0
+Corrección: funciona con Kitpymes.Core.Shared 3.0.0 sin tener que referenciar Results. Es menor y no parche porque quien instala Security recibe Kitpymes.Core.Api 2.3.0 en vez de la 2.1.0 y Kitpymes.Core.Results 1.2.2 en vez de la 1.0.1, con sus cambios (abajo).
+- La 2.7.1 decía que valía con Shared 3.x, y no era del todo cierto: traía Results 1.0.1 a través de Api 2.1.0, y con Shared 3.0.0 crear un ApiResult de error lanzaba MissingMethodException si la aplicación no referenciaba Results 1.2.0 o posterior. Lo propio de Security (tokens, contraseñas, autorización) sí funcionaba.
+- La dependencia de Api pasa de 2.1.0 a 2.3.0. Quien fija Api en una versión anterior a la 2.3.0, o Results en una anterior a la 1.2.2, tiene que subirla: si no, el restore falla con NU1605.
+- Security sigue dependiendo de Shared >= 2.0.1: vale con Shared 2.x y con 3.x.
+- Sin cambios en la API pública ni en el comportamiento propio de Security.
+CAMBIOS, para quien tomaba Api o Results a través de Security (detalle en las notas de cada una):
+  - Api 2.2.0: ApiSession está obsoleta (KPY0013). Quien la use y compile con los avisos como errores tiene que pasar a IApiSession, y ApiSession.UserClaimType a ApiSessionClaimTypes.User (el mismo valor), o silenciar KPY0013.
+  - Api 2.1.1 y 2.2.0: la sesión es de cada petición y no común al proceso, y cambian el requisito de seguridad de Swagger, el fichero swagger.yaml y la versión de cada documento.
+  - Results 1.1.0 a 1.2.2: dos campos nuevos en el JSON de ApiResult, ArgumentException en vez de SharedException en un error sin mensajes, y WithErrors suma los errores en vez de sustituirlos. Los tipos nuevos Result, Error, ErrorType y FieldError pueden chocar (CS0104) con los de otra librería.
+- El paquete se compara al empaquetar con la API pública de la 2.7.1.
+
 # v.2.7.1
 Corrección: funciona con Kitpymes.Core.Shared 3.0.0.
 - Con Shared 3.0.0, la 2.7.0 compilaba pero fallaba con MissingMethodException al crear un token (JsonWebTokenService.Create, VerifyExtensions.ToThrowIfNullOrAny), al registrar las políticas de roles y permisos y al comprobar un permiso (VerifyExtensions.ToIsNullOrAny): llamaba a métodos que Shared marcó obsoletos en la 2.1.0 (KPY0001) y quitó en la 3.0.0. Ya no los usa; hacen lo mismo que antes, con la misma excepción y el mismo mensaje.
