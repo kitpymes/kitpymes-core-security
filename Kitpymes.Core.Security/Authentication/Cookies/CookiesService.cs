@@ -28,8 +28,8 @@ using Microsoft.Extensions.DependencyInjection;
 /// </summary>
 /// <remarks>
 /// <para>En esta clase se pueden agregar toda la funcionalidad para autenticarse por medio de cookies.</para>
-/// <para>Se registra como singleton, así que no guarda nada de una petición: cada llamada usa el <see cref="HttpContext"/>
-/// y el <see cref="IAuthenticationService"/> de su petición.</para>
+/// <para>No guarda nada de una petición: cada llamada usa el <see cref="HttpContext"/> en curso y el
+/// <see cref="IAuthenticationService"/> de sus servicios.</para>
 /// </remarks>
 public class CookiesService : ICookiesService
 {
@@ -37,18 +37,14 @@ public class CookiesService : ICookiesService
     /// Inicializa una nueva instancia de la clase <see cref="CookiesService"/>.
     /// </summary>
     /// <param name="settings">Configuración de la autenticación.</param>
-    /// <param name="authenticationService">Servicio para autenticarse; sólo se usa si la petición no tiene el suyo.</param>
     /// <param name="httpContextAccessor">Servicio para acceder al cotexto.</param>
-    public CookiesService(CookiesSettings settings, IAuthenticationService authenticationService, IHttpContextAccessor httpContextAccessor)
+    public CookiesService(CookiesSettings settings, IHttpContextAccessor httpContextAccessor)
     {
         CookiesSettings = settings;
-        AuthenticationService = authenticationService;
         HttpContextAccessor = httpContextAccessor;
     }
 
     private CookiesSettings CookiesSettings { get; }
-
-    private IAuthenticationService AuthenticationService { get; }
 
     private IHttpContextAccessor HttpContextAccessor { get; }
 
@@ -80,10 +76,8 @@ public class CookiesService : ICookiesService
             null).ConfigureAwait(false);
     }
 
-    // IAuthenticationService es scoped: el de la petición, y el del registro sólo si la petición no tiene contenedor
-    // (fuera del pipeline de ASP.NET Core). Si lo tiene y le falta el servicio, lanza: es una mala configuración.
-    private IAuthenticationService GetAuthenticationService(HttpContext httpContext)
-        => httpContext.RequestServices is null
-            ? AuthenticationService
-            : httpContext.RequestServices.GetRequiredService<IAuthenticationService>();
+    // El de la petición: es scoped. Sin él, o fuera de una petición de ASP.NET Core, es una mala configuración.
+    private static IAuthenticationService GetAuthenticationService(HttpContext httpContext)
+        => httpContext.RequestServices?.GetService<IAuthenticationService>()
+            ?? throw new InvalidOperationException($"La petición no tiene {nameof(IAuthenticationService)}: registra la autenticación (LoadCookies o AddAuthentication) y usa el servicio dentro de una petición.");
 }

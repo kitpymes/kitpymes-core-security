@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo que quita la 3.0.0 respecto a la 2.9.1 (docs/RELEASE_NOTES.txt). Al publicar la 3.0.0, la versión de referencia pasa a ser ella y este fichero se borra. -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:Kitpymes.Core.Security.Authentication.Cookies.Extensions.CustomCookieAuthenticationEvents</Target>
+    <Left>lib/net10.0/Kitpymes.Core.Security.dll</Left>
+    <Right>lib/net10.0/Kitpymes.Core.Security.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>F:Kitpymes.Core.Security.Password.Settings.EncryptionSettings.DefaultAlgorithmName</Target>
+    <Left>lib/net10.0/Kitpymes.Core.Security.dll</Left>
+    <Right>lib/net10.0/Kitpymes.Core.Security.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Kitpymes.Core.Security.Authentication.Cookies.CookiesService.#ctor(Kitpymes.Core.Security.Authentication.Cookies.Settings.CookiesSettings,Microsoft.AspNetCore.Authentication.IAuthenticationService,Microsoft.AspNetCore.Http.IHttpContextAccessor)</Target>
+    <Left>lib/net10.0/Kitpymes.Core.Security.dll</Left>
+    <Right>lib/net10.0/Kitpymes.Core.Security.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Kitpymes.Core.Security.Password.Settings.EncryptionSettings.get_AlgorithmName</Target>
+    <Left>lib/net10.0/Kitpymes.Core.Security.dll</Left>
+    <Right>lib/net10.0/Kitpymes.Core.Security.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Kitpymes.Core.Security.Password.Settings.EncryptionSettings.set_AlgorithmName(System.String)</Target>
+    <Left>lib/net10.0/Kitpymes.Core.Security.dll</Left>
+    <Right>lib/net10.0/Kitpymes.Core.Security.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

@@ -1,3 +1,15 @@
+# v.3.0.0
+Versión mayor: fuera lo obsoleto desde las 2.x, y Api 3.0.0, donde el usuario de la sesión sale de la autenticación.
+
+Cambios incompatibles y cómo migrar:
+1. Kitpymes.Core.Api >= 3.0.0 (antes, >= 2.4.0) y Kitpymes.Core.Shared >= 3.0.1 (antes, >= 2.0.1); con una anterior fijada, el restore falla con NU1605. Sus cambios, en sus notas; el que más afecta y no avisa el compilador: Application.LoadSession va después de UseAuthentication, y la sesión tiene usuario si la autenticación lo da por bueno, no por llevar cabecera Bearer. LoadSecurity de la aplicación encadena UseAuthentication y UseAuthorization: LoadSession va después de ella o, para que los manejadores de autorización vean la sesión, entre LoadAuthentication y LoadAuthorization (esto último, sólo con un esquema de autenticación). Api ya no trae Entities, Results ni YamlDotNet: quien los tomaba a través de Security tiene que referenciarlos él mismo.
+2. Se quita CustomCookieAuthenticationEvents (KPY0012): la librería nunca lo registró. Quien lo use, que herede de CookieAuthenticationEvents en su aplicación.
+3. Se quitan EncryptionSettings.AlgorithmName y EncryptionSettings.DefaultAlgorithmName (KPY0004): no hacían nada. El algoritmo lo marca KeyDerivationAlgorithm al crear el hash, y al verificar se lee del propio hash. Los hashes guardados siguen valiendo. "AlgorithmName" en appsettings se ignora: se puede borrar.
+4. El constructor de CookiesService ya no recibe IAuthenticationService. Antes: new CookiesService(settings, authenticationService, accessor). Después: new CookiesService(settings, accessor).
+   CAMBIO DE COMPORTAMIENTO: usa siempre el de la petición. En un HttpContext sin servicios, que sólo se da fuera de ASP.NET Core o en una prueba, antes usaba el del constructor y ahora lanza InvalidOperationException.
+
+Sin cambios, pero conviene saberlo: en una ruta que pide usuario, sin token o con uno que no vale, el desafío del JWT lanza UnauthorizedAccessException en vez de responder 401. La aplicación tiene que convertirla en un 401; si no, es un 500.
+
 # v.2.9.1
 Corrección de un fallo de seguridad: las políticas de rol y de permiso aceptaban la sesión de una identidad sin autenticar.
 - RoleRequirementHandler y PermissionRequirementHandler leían la claim ApiSessionClaimTypes.User de cualquier identidad del usuario. Si la aplicación añadía una sin tipo de autenticación (new ClaimsIdentity(claims), por ejemplo en un IClaimsTransformation), la política se cumplía aunque nadie hubiera autenticado al usuario. Ahora sólo cuentan las identidades autenticadas (IsAuthenticated).

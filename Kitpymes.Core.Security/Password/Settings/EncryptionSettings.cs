@@ -22,7 +22,7 @@ using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 /// <remarks>
 /// <para>En esta clase se pueden agregar todas las propiedades para la encriptación de la contraseña.</para>
 /// </remarks>
-public partial class EncryptionSettings
+public class EncryptionSettings
 {
     #region Default Values
 
