@@ -18,7 +18,7 @@ using Kitpymes.Core.Shared.Extensions;
 internal static class UserSessionClaim
 {
     /// <summary>
-    /// Obtiene la sesión del usuario guardada en la claim <see cref="ApiSession.UserClaimType"/>.
+    /// Obtiene la sesión del usuario guardada en la claim <see cref="ApiSessionClaimTypes.User"/>.
     /// </summary>
     /// <param name="user">Usuario de la petición.</param>
     /// <returns>La sesión, o null si no hay claim o su valor no es una sesión en JSON.</returns>
@@ -26,7 +26,7 @@ internal static class UserSessionClaim
     {
         try
         {
-            return user.ToGet<UserSession>(ApiSession.UserClaimType);
+            return user.ToGet<UserSession>(ApiSessionClaimTypes.User);
         }
         catch (JsonException)
         {
