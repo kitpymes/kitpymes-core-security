@@ -1,3 +1,11 @@
+# v.2.9.0
+Corrección: Security ya no trae Kitpymes.Core.Logger 2.1.0 a través de Api. Es menor y no parche porque quien tomaba Logger sólo a través de Security deja de recibirlo.
+- La dependencia de Api pasa de 2.3.0 a 2.4.0, que ya no depende de Logger. Con la 2.8.0, una aplicación que subía sólo Logger.Abstractions o sólo Logger.Serilog a la 3.0.0 se quedaba con los otros en la 2.1.0: compilaba y, al usar Logger, fallaba con TypeLoadException. Quien referencia los tres en la misma versión, o Kitpymes.Core.Logger 3.0.0 directamente, no tenía el fallo.
+- Quien fija Api en una versión anterior a la 2.4.0 tiene que subirla: si no, el restore falla con NU1605.
+- Sin cambios en la API pública ni en el comportamiento de Security.
+CAMBIO para quien compila contra Security: quien usaba Logger, o lo que llegaba con él (entre otros, Serilog y sus sinks, MailKit, Microsoft.Data.SqlClient y Azure.Identity), sólo porque llegaba a través de Security tiene que referenciarlo él mismo. Si otro paquete también trae Microsoft.Data.SqlClient o Azure.Identity, puede quedar una versión anterior a la que fijaba Logger (5.2.2 y 1.18.0) sin ningún error: comprobarlo con dotnet list package --vulnerable --include-transitive.
+- El paquete se compara al empaquetar con la API pública de la 2.8.0.
+
 # v.2.8.0
 Corrección: funciona con Kitpymes.Core.Shared 3.0.0 sin tener que referenciar Results. Es menor y no parche porque quien instala Security recibe Kitpymes.Core.Api 2.3.0 en vez de la 2.1.0 y Kitpymes.Core.Results 1.2.2 en vez de la 1.0.1, con sus cambios (abajo).
 - La 2.7.1 decía que valía con Shared 3.x, y no era del todo cierto: traía Results 1.0.1 a través de Api 2.1.0, y con Shared 3.0.0 crear un ApiResult de error lanzaba MissingMethodException si la aplicación no referenciaba Results 1.2.0 o posterior. Lo propio de Security (tokens, contraseñas, autorización) sí funcionaba.
