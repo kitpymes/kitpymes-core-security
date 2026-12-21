@@ -99,16 +99,12 @@ public static class CookiesServiceCollectionExtensions
                     options.ReturnUrlParameter = config.ReturnUrlParameter!;
 
                     options.SlidingExpiration = config.SlidingExpiration!.Value;
-
-                    // options.EventsType = typeof(CustomCookieAuthenticationEvents);
                 });
 
             services.AddHttpContextAccessor();
 
-            // Por petición: IAuthenticationService es scoped y se resuelve en el ámbito de cada petición.
             services.TryAddScoped<ICookiesService>(provider => new CookiesService(
                 config,
-                provider.GetRequiredService<IAuthenticationService>(),
                 provider.GetRequiredService<IHttpContextAccessor>()));
         }
 

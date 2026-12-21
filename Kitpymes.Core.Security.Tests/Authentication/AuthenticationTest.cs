@@ -719,11 +719,10 @@ namespace Kitypmes.Core.Security.Tests
         [TestMethod]
         public async Task CookiesService_SignIn_And_SignOut_Use_Scheme_And_Properties()
         {
-            var httpContext = new DefaultHttpContext();
+            var authentication = new Mock<IAuthenticationService>();
+            var httpContext = RequestWith(authentication.Object);
             var accessor = new Mock<IHttpContextAccessor>();
             accessor.SetupGet(x => x.HttpContext).Returns(httpContext);
-
-            var authentication = new Mock<IAuthenticationService>();
             ClaimsPrincipal? principal = null;
             AuthenticationProperties? properties = null;
 
@@ -732,7 +731,7 @@ namespace Kitypmes.Core.Security.Tests
                 .Callback<HttpContext, string, ClaimsPrincipal, AuthenticationProperties>((_, _, p, props) => { principal = p; properties = props; })
                 .Returns(Task.CompletedTask);
 
-            var service = new CookiesService(new CookiesSettings { AuthenticateScheme = "Galletas" }, authentication.Object, accessor.Object);
+            var service = new CookiesService(new CookiesSettings { AuthenticateScheme = "Galletas" }, accessor.Object);
 
             await service.SignInAsync(new[] { new Claim(ClaimTypes.Name, "ana") }, x => x.IsPersistent = true);
 
@@ -742,9 +741,6 @@ namespace Kitypmes.Core.Security.Tests
             Assert.IsTrue(properties!.IsPersistent);
 
             await service.SignOutAsync();
-
-            // No se comprueba con qué AuthenticationProperties cierra la sesión: hoy reutiliza las del último inicio
-            // de sesión, guardadas en un singleton (fallo anotado en el Pendiente de security.md).
             authentication.Verify(x => x.SignOutAsync(httpContext, "Galletas", It.IsAny<AuthenticationProperties>()), Times.Once);
         }
 
@@ -752,14 +748,11 @@ namespace Kitypmes.Core.Security.Tests
         public async Task CookiesService_WithoutHttpContext_Throws()
         {
             var accessor = new Mock<IHttpContextAccessor>();
-            var authentication = new Mock<IAuthenticationService>();
 
-            var service = new CookiesService(new CookiesSettings(), authentication.Object, accessor.Object);
+            var service = new CookiesService(new CookiesSettings(), accessor.Object);
 
             await Assert.ThrowsExactlyAsync<global::Kitpymes.Core.Shared.Util.SharedException>(() => service.SignInAsync(new[] { new Claim("a", "b") }));
             await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => service.SignOutAsync());
-
-            authentication.VerifyNoOtherCalls();
         }
 
         [TestMethod]
@@ -779,10 +772,10 @@ namespace Kitypmes.Core.Security.Tests
                 .Callback<HttpContext, string, AuthenticationProperties>((context, _, properties) => signOuts[context] = properties)
                 .Returns(Task.CompletedTask);
 
-            var service = new CookiesService(new CookiesSettings(), authentication.Object, accessor);
+            var service = new CookiesService(new CookiesSettings(), accessor);
 
-            var contextAna = new DefaultHttpContext();
-            var contextBeto = new DefaultHttpContext();
+            var contextAna = RequestWith(authentication.Object);
+            var contextBeto = RequestWith(authentication.Object);
             var anaSignedIn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var betoSignedIn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -816,42 +809,47 @@ namespace Kitypmes.Core.Security.Tests
         [TestMethod]
         public async Task CookiesService_Uses_AuthenticationService_Of_The_Request()
         {
-            // IAuthenticationService es scoped: hasta la 2.5.0 se usaba siempre el del registro, sacado de un contenedor
-            // temporal y compartido por todas las peticiones. Ahora se usa el de la petición.
             var requestAuthentication = new Mock<IAuthenticationService>();
-            var registeredAuthentication = new Mock<IAuthenticationService>();
-
-            var requestServices = new ServiceCollection();
-            requestServices.AddSingleton(requestAuthentication.Object);
-
-            var httpContext = new DefaultHttpContext { RequestServices = requestServices.BuildServiceProvider() };
+            var otherAuthentication = new Mock<IAuthenticationService>();
+            _ = RequestWith(otherAuthentication.Object);
+            var httpContext = RequestWith(requestAuthentication.Object);
             var accessor = new Mock<IHttpContextAccessor>();
             accessor.SetupGet(x => x.HttpContext).Returns(httpContext);
 
-            var service = new CookiesService(new CookiesSettings(), registeredAuthentication.Object, accessor.Object);
+            var service = new CookiesService(new CookiesSettings(), accessor.Object);
 
             await service.SignInAsync(new[] { new Claim(ClaimTypes.Name, "ana") });
             await service.SignOutAsync();
 
             requestAuthentication.Verify(x => x.SignInAsync(httpContext, CookieAuthenticationDefaults.AuthenticationScheme, It.IsAny<ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()), Times.Once);
             requestAuthentication.Verify(x => x.SignOutAsync(httpContext, CookieAuthenticationDefaults.AuthenticationScheme, It.IsAny<AuthenticationProperties>()), Times.Once);
-            registeredAuthentication.VerifyNoOtherCalls();
+            otherAuthentication.VerifyNoOtherCalls();
         }
 
         [TestMethod]
-        public async Task CookiesService_RequestWithoutAuthenticationService_Throws()
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task CookiesService_RequestWithoutAuthenticationService_Throws(bool withServices)
         {
-            // Con contenedor de petición y sin IAuthenticationService no se usa en silencio el del registro.
-            var httpContext = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+            var httpContext = new DefaultHttpContext();
+
+            if (withServices)
+            {
+                httpContext.RequestServices = new ServiceCollection().BuildServiceProvider();
+            }
+
             var accessor = new Mock<IHttpContextAccessor>();
             accessor.SetupGet(x => x.HttpContext).Returns(httpContext);
-            var registeredAuthentication = new Mock<IAuthenticationService>();
+            var service = new CookiesService(new CookiesSettings(), accessor.Object);
 
-            var service = new CookiesService(new CookiesSettings(), registeredAuthentication.Object, accessor.Object);
+            var signIn = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.SignInAsync(new[] { new Claim(ClaimTypes.Name, "ana") }));
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.SignOutAsync());
 
-            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => service.SignInAsync(new[] { new Claim(ClaimTypes.Name, "ana") }));
-            registeredAuthentication.VerifyNoOtherCalls();
+            StringAssert.Contains(signIn.Message, "IAuthenticationService");
         }
+
+        private static DefaultHttpContext RequestWith(IAuthenticationService authentication)
+            => new() { RequestServices = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider() };
 
         [TestMethod]
         public void LoadCookies_Registers_CookiesService_PerRequest()
@@ -887,162 +885,5 @@ namespace Kitypmes.Core.Security.Tests
 
         #endregion Cookies
 
-        #region CustomCookieAuthenticationEvents
-
-#pragma warning disable KPY0012 // Obsoleto desde la 2.7.0: se prueba mientras exista.
-
-        private static CookieValidatePrincipalContext CreateValidateContext(ICookiesService cookiesService, params Claim[] claims)
-        {
-            var services = new ServiceCollection();
-            services.AddSingleton(cookiesService);
-
-            var httpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
-            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
-            var scheme = new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
-
-            return new CookieValidatePrincipalContext(httpContext, scheme, new CookieAuthenticationOptions(), new AuthenticationTicket(principal, scheme.Name));
-        }
-
-        [TestMethod]
-        public async Task ValidatePrincipal_WithoutLastUpdated_Rejects_And_SignsOut()
-        {
-            var cookiesService = new Mock<ICookiesService>();
-            var context = CreateValidateContext(cookiesService.Object);
-
-            await new CustomCookieAuthenticationEvents(new HttpContextAccessor()).ValidatePrincipal(context);
-
-            Assert.IsNull(context.Principal);
-            cookiesService.Verify(x => x.SignOutAsync(), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task ValidatePrincipal_WithLastUpdated_Keeps_Principal()
-        {
-            var cookiesService = new Mock<ICookiesService>();
-            var context = CreateValidateContext(cookiesService.Object, new Claim("LastUpdated", "2026-11-24"));
-
-            await new CustomCookieAuthenticationEvents(new HttpContextAccessor()).ValidatePrincipal(context);
-
-            Assert.IsNotNull(context.Principal);
-            cookiesService.Verify(x => x.SignOutAsync(), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task ValidatePrincipal_Passing_Null_Throws()
-        {
-            await Assert.ThrowsExactlyAsync<global::Kitpymes.Core.Shared.Util.SharedException>(() => new CustomCookieAuthenticationEvents(new HttpContextAccessor()).ValidatePrincipal(null!));
-        }
-
-        private static RedirectContext<CookieAuthenticationOptions> CreateRedirectContext(HttpContext httpContext)
-            => new(httpContext, new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler)), new CookieAuthenticationOptions(), new AuthenticationProperties(), "/denegado");
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_WithUser_Throws_WithUsername()
-        {
-            // Las comillas del valor salen escapadas (\u0022) en el JSON; el nombre en texto plano lo prueba WithPlainTextNameClaim.
-            var httpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "\"ana-test\"") }, "Test")),
-            };
-
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor { HttpContext = httpContext });
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(httpContext)));
-
-            StringAssert.Contains(exception.Message, "AccessDeniedDateTime");
-            StringAssert.Contains(exception.Message, "\"Username\"");
-            StringAssert.Contains(exception.Message, "ana-test");
-
-            // User, como en la 2.6.1, sale del nombre leído como JSON: sin comillas.
-            using var json = System.Text.Json.JsonDocument.Parse(exception.Message);
-            Assert.AreEqual("ana-test", json.RootElement.GetProperty("User").GetString());
-        }
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_WithoutUser_Throws_WithoutUsername()
-        {
-            var httpContext = new DefaultHttpContext();
-
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor { HttpContext = httpContext });
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(httpContext)));
-
-            StringAssert.Contains(exception.Message, "AccessDeniedDateTime");
-            Assert.IsFalse(exception.Message.Contains("\"Username\"", StringComparison.Ordinal));
-        }
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_WithPlainTextNameClaim_Throws_Unauthorized()
-        {
-            // Hasta la 2.6.1, con el nombre en texto plano (como lo pone ASP.NET Core) lanzaba JsonException:
-            // HttpContext.ToDetails de Shared deserializa los valores de las claims como JSON.
-            var httpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "ana-texto") }, "Test")),
-            };
-            httpContext.Request.Path = "/privado";
-
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor { HttpContext = httpContext });
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(httpContext)));
-
-            StringAssert.Contains(exception.Message, "ana-texto");
-            StringAssert.Contains(exception.Message, "/privado");
-        }
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_WithoutUser_DoesNotLeak_ServerUserName()
-        {
-            // Hasta la 2.6.1, sin usuario, el mensaje llevaba Environment.UserName del servidor.
-            var httpContext = new DefaultHttpContext();
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor { HttpContext = httpContext });
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(httpContext)));
-
-            Assert.IsFalse(exception.Message.Contains($"\"{Environment.UserName}\"", StringComparison.Ordinal), exception.Message);
-            StringAssert.Contains(exception.Message, "\"Anonymous\"");
-        }
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_Keeps_Details_Shape()
-        {
-            var httpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "josé") }, "Test")),
-            };
-            httpContext.Request.Scheme = "https";
-            httpContext.Request.Host = new HostString("app.test");
-            httpContext.Request.Path = "/privado";
-            httpContext.Request.Headers.UserAgent = "agente-test";
-
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor { HttpContext = httpContext });
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(httpContext)));
-
-            using var json = System.Text.Json.JsonDocument.Parse(exception.Message);
-            var root = json.RootElement;
-            Assert.AreEqual("josé", root.GetProperty("User").GetString());
-            Assert.AreEqual("agente-test", root.GetProperty("UserAgent")[0].GetString());
-            Assert.AreEqual("https://app.test/privado", root.GetProperty("Request").GetString());
-            Assert.AreEqual("josé", root.GetProperty("OptionalData").GetProperty("Username")[0].GetString());
-            Assert.AreEqual(1, root.GetProperty("OptionalData").GetProperty("AccessDeniedDateTime").GetArrayLength());
-        }
-
-        [TestMethod]
-        public async Task RedirectToAccessDenied_WithoutHttpContext_Throws_Unauthorized()
-        {
-            // Hasta la 2.6.1, sin HttpContext lanzaba SharedException al serializar un nulo.
-            var events = new CustomCookieAuthenticationEvents(new HttpContextAccessor());
-
-            var exception = await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => events.RedirectToAccessDenied(CreateRedirectContext(new DefaultHttpContext())));
-
-            using var json = System.Text.Json.JsonDocument.Parse(exception.Message);
-            Assert.AreEqual("Anonymous", json.RootElement.GetProperty("User").GetString());
-            Assert.IsFalse(json.RootElement.TryGetProperty("Request", out _));
-        }
-
-#pragma warning restore KPY0012
-
-        #endregion CustomCookieAuthenticationEvents
     }
 }

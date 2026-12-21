@@ -86,6 +86,8 @@ public static class SecurityServiceCollectionExtensions
 }
 ```
 
+En una ruta que pide usuario, sin token o con uno que no vale, el desafío del JWT lanza `UnauthorizedAccessException`: la aplicación tiene que convertirla en un 401 (un middleware de errores antes de `LoadSecurity`). Si no, es un 500.
+
 ### Encryptor
 
 ```cs
@@ -288,7 +290,7 @@ public class PasswordSettings
 ```
 
 ```cs
-public partial class EncryptionSettings
+public class EncryptionSettings
 {
     public byte? FormatMarker { get; set; }            // 0xC0; no cambiarlo con hashes guardados
 
