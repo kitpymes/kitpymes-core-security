@@ -1,3 +1,14 @@
+# v.2.10.0
+Corrección de seguridad en una dependencia: YamlDotNet pasa de 15.1.0 a 18.1.2 (GHSA-r5w3-c3gf-w53h, gravedad alta). NuGet lo avisaba con NU1903, que con los avisos como errores no deja compilar. Es menor y no parche porque quien tomaba YamlDotNet a través de Security recibe otra versión mayor.
+- Llegaba a través de Kitpymes.Core.Api 2.4.0. Ni Security ni Api lo usan: sus ensamblados ni lo nombran.
+- Quien no usa YamlDotNet no nota nada. Sin cambios en la API pública ni en el comportamiento de Security.
+CAMBIOS para quien usa YamlDotNet y lo tomaba a través de Security (de la 15 a la 18):
+- Con error de compilación: IYamlTypeConverter, INodeDeserializer, ITypeInspector e IObjectGraphVisitor, entre otros, tienen parámetros o miembros nuevos, y Mark y Cursor dan las posiciones en long. Una librería de terceros compilada contra la 15 que los use puede fallar al ejecutar (MissingMethodException, TypeLoadException).
+- Sin error de compilación, al escribir, entre otros: los textos null y ~, y los que empiezan o acaban en tabulador, salen entre comillas; Uri sale como texto, un tipo que sólo implementa IReadOnlyDictionary, como mapa, e int[,], como listas anidadas. Una clase con textos, números, fechas y listas sale igual.
+- Sin error de compilación, al leer: un documento con más de 100 niveles, o de más de 100.000 eventos con MergingParser, ahora lanza.
+- Quien lo referencia directamente en una versión anterior a la 18.1.2 tiene que subirla: si no, el restore falla con NU1605. Quien no pueda subir se queda en la 2.9.1, con la vulnerabilidad.
+- Quien usa Api 2.4.0 o anterior sin Security sigue recibiendo la 15.1.0: añadir a su proyecto <PackageReference Include="YamlDotNet" Version="18.1.2" />.
+
 # v.2.9.1
 Corrección de un fallo de seguridad: las políticas de rol y de permiso aceptaban la sesión de una identidad sin autenticar.
 - RoleRequirementHandler y PermissionRequirementHandler leían la claim ApiSessionClaimTypes.User de cualquier identidad del usuario. Si la aplicación añadía una sin tipo de autenticación (new ClaimsIdentity(claims), por ejemplo en un IClaimsTransformation), la política se cumplía aunque nadie hubiera autenticado al usuario. Ahora sólo cuentan las identidades autenticadas (IsAuthenticated).
