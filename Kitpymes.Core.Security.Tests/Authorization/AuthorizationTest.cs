@@ -126,6 +126,44 @@ namespace Kitypmes.Core.Security.Tests
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task RequirementHandlers_WithUserClaimInAnUnauthenticatedIdentity_Fail(bool withAuthenticatedIdentity)
+        {
+            // Una identidad sin tipo de autenticación no la ha dado por buena nadie: su claim no autoriza, aunque la
+            // petición traiga además otra identidad autenticada.
+            var claim = new Claim(ApiSessionClaimTypes.User, new UserSession { Role = "Admin", Permissions = new List<string> { "Edit" } }.ToSerialize());
+            var identities = new List<ClaimsIdentity> { new ClaimsIdentity(new[] { claim }) };
+
+            if (withAuthenticatedIdentity)
+            {
+                identities.Insert(0, new ClaimsIdentity("Test"));
+            }
+
+            var user = new ClaimsPrincipal(identities);
+            var role = new AuthorizationHandlerContext(new[] { new RoleRequirement("Admin") }, user, null);
+            var permission = new AuthorizationHandlerContext(new[] { new PermissionRequirement("Edit") }, user, null);
+
+            await new RoleRequirementHandler().HandleAsync(role);
+            await new PermissionRequirementHandler().HandleAsync(permission);
+
+            Assert.IsFalse(role.HasSucceeded, "Un usuario sin autenticar cumple la política de rol.");
+            Assert.IsFalse(permission.HasSucceeded, "Un usuario sin autenticar cumple la política de permiso.");
+        }
+
+        [TestMethod]
+        public async Task RequirementHandlers_WithUserClaimInTheSecondAuthenticatedIdentity_Succeed()
+        {
+            var claim = new Claim(ApiSessionClaimTypes.User, new UserSession { Role = "Admin" }.ToSerialize());
+            var user = new ClaimsPrincipal(new[] { new ClaimsIdentity(), new ClaimsIdentity(new[] { claim }, "Test") });
+            var role = new AuthorizationHandlerContext(new[] { new RoleRequirement("Admin") }, user, null);
+
+            await new RoleRequirementHandler().HandleAsync(role);
+
+            Assert.IsTrue(role.HasSucceeded);
+        }
+
+        [TestMethod]
         public async Task RequirementHandlers_WithMalformedUserClaim_Fail()
         {
             // Hasta la 2.6.1, una claim de sesión que no es JSON hacía lanzar JsonException en el manejador (un 500)
