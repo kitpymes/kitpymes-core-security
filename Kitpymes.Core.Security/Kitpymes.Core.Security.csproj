@@ -13,6 +13,9 @@
     <PackageReference Include="AgileObjects.AgileMapper" Version="1.8.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.1" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.2.0" />
+
+    <!-- Security no lo usa: sube el que trae Api 2.4.0 (15.1.0, con la vulnerabilidad GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>
