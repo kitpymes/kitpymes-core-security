@@ -1,3 +1,10 @@
+# v.2.9.1
+Corrección de un fallo de seguridad: las políticas de rol y de permiso aceptaban la sesión de una identidad sin autenticar.
+- RoleRequirementHandler y PermissionRequirementHandler leían la claim ApiSessionClaimTypes.User de cualquier identidad del usuario. Si la aplicación añadía una sin tipo de autenticación (new ClaimsIdentity(claims), por ejemplo en un IClaimsTransformation), la política se cumplía aunque nadie hubiera autenticado al usuario. Ahora sólo cuentan las identidades autenticadas (IsAuthenticated).
+- Desde fuera no se podía provocar: hace falta que la propia aplicación añada esa identidad. Con el token o la cookie de la librería no cambia nada.
+- Quien añada la claim a mano tiene que crear la identidad con su tipo de autenticación: new ClaimsIdentity(claims, "MiEsquema").
+- Sin cambios en la API pública.
+
 # v.2.9.0
 Corrección: Security ya no trae Kitpymes.Core.Logger 2.1.0 a través de Api. Es menor y no parche porque quien tomaba Logger sólo a través de Security deja de recibirlo.
 - La dependencia de Api pasa de 2.3.0 a 2.4.0, que ya no depende de Logger. Con la 2.8.0, una aplicación que subía sólo Logger.Abstractions o sólo Logger.Serilog a la 3.0.0 se quedaba con los otros en la 2.1.0: compilaba y, al usar Logger, fallaba con TypeLoadException. Quien referencia los tres en la misma versión, o Kitpymes.Core.Logger 3.0.0 directamente, no tenía el fallo.
