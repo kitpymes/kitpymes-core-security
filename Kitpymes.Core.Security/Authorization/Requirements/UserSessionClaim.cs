@@ -7,6 +7,7 @@
 
 namespace Kitpymes.Core.Security.Authorization.Requirements;
 
+using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
 using Kitpymes.Core.Api.ApiSession;
@@ -18,15 +19,18 @@ using Kitpymes.Core.Shared.Extensions;
 internal static class UserSessionClaim
 {
     /// <summary>
-    /// Obtiene la sesión del usuario guardada en la claim <see cref="ApiSessionClaimTypes.User"/>.
+    /// Obtiene la sesión del usuario guardada en la claim <see cref="ApiSessionClaimTypes.User"/> de una identidad autenticada.
     /// </summary>
     /// <param name="user">Usuario de la petición.</param>
     /// <returns>La sesión, o null si no hay claim o su valor no es una sesión en JSON.</returns>
     public static UserSession? Get(ClaimsPrincipal user)
     {
+        // Una petición puede traer varias identidades: la claim de una que no ha dado por buena la autenticación no autoriza.
+        var authenticated = new ClaimsPrincipal(user.Identities.Where(identity => identity.IsAuthenticated));
+
         try
         {
-            return user.ToGet<UserSession>(ApiSessionClaimTypes.User);
+            return authenticated.ToGet<UserSession>(ApiSessionClaimTypes.User);
         }
         catch (JsonException)
         {
